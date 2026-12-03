@@ -47,6 +47,19 @@
     '8.2.3': 'h-pylori'
   };
 
+  /* "In This Chapter" list pages of each chapter: [PDF page, first section number listed on that page].
+     A section title in the body goes to the list page that holds its entry; unnumbered titles (Answers to ...) go to the last list page. */
+  var LP = { 1: [[14, '1.1'], [15, '1.3.11']], 2: [[105, '2.1']], 3: [[221, '3.1']], 4: [[246, '4.1'], [247, '4.6.6']], 5: [[331, '5.1']], 6: [[602, '6.1']], 7: [[754, '7.1'], [755, '7.6.8']], 8: [[823, '8.1']] };
+  var LSET = {}; Object.keys(LP).forEach(function (k) { LP[k].forEach(function (e) { LSET[e[0]] = 1; }); });
+  function numKey(x) { return x.split('.').map(Number); }
+  function numCmp(a, b) { for (var i = 0; i < Math.max(a.length, b.length); i++) { var d = (a[i] || 0) - (b[i] || 0); if (d) return d; } return 0; }
+  function listPage(ch, num) {
+    var L = LP[ch.n]; if (!num) return L[L.length - 1][0];
+    var k = numKey(num), pg = L[0][0];
+    L.forEach(function (e) { if (numCmp(numKey(e[1]), k) <= 0) pg = e[0]; });
+    return pg;
+  }
+
   function store(v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(KEY) || '{}'); localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { return {}; } }
   function label(n) { return n <= OFF ? ROMAN[n - 1] : String(n - OFF); }
   function chapterOf(n) { var c = null; CH.forEach(function (x) { if (n >= x.pg) c = x; }); return c; }
@@ -61,6 +74,7 @@
 
   var root, scrollEl, pagesEl, topEl, pillEl, backEl, toastEl, msgEl, drawerEl, goInput, zoomLbl, pgLbl, crumbK, crumbT, themeBtn;
   var doc = null, loading = null, pdfjs = null, ratio = 1.4144, W = 0, H = 0, pitch = 0, zoom = 1, cur = 1, io = null;
+  var tapTimer = 0, tapId = '';
   var R = {}, queue = [], active = 0, barsTimer = 0, saveTimer = 0, raf = 0, retPage = 0, backTimer = 0, drawerOpen = false, isOpen = false, lastHash = '#/', built = false, wantPage = 0;
 
   /* ---------- DOM ---------- */
@@ -81,7 +95,7 @@
       '<div class="bk-sh">Quick jump</div><div class="bk-chips"><button data-go="1">Cover</button><button data-go="3">How to use</button><button data-go="4">Detailed contents</button></div>' +
       '<div class="bk-sh">Go to page</div><div class="bk-go"><input id="bk-goin" type="number" inputmode="numeric" min="1" max="' + (TOTAL - OFF) + '" placeholder="1 to ' + (TOTAL - OFF) + '" aria-label="Page number"><button class="btn" id="bk-gob">Go</button></div>' +
       '<div class="bk-sh">Zoom</div><div class="bk-zoom"><button class="btn" id="bk-zo" aria-label="Zoom out">&minus;</button><span id="bk-zl">100%</span><button class="btn" id="bk-zi" aria-label="Zoom in">+</button></div>' +
-      '<p class="bk-note">Tap the page to show or hide the controls. Tap a test title to open that test in Lab Prep; tap any other chapter or section title to go back to the contents; tap a line in the contents to jump there. Keys: &uarr; &darr; scroll, &larr; &rarr; previous or next page, Esc controls.</p></aside>';
+      '<p class="bk-note">Tap the page to show or hide the controls. Tap a line in any contents list to jump there. Tap a section title to go back to its chapter\u2019s list; double-tap a test title to open that test. Tap a chapter title to go to the book\u2019s contents. Keys: &uarr; &darr; scroll, &larr; &rarr; previous or next page, Esc controls.</p></aside>';
     document.body.appendChild(root);
     var q = function (id) { return root.querySelector('#' + id); };
     scrollEl = q('bk-scroll'); pagesEl = q('bk-pages'); topEl = q('bk-top'); pillEl = q('bk-pill'); backEl = q('bk-back'); toastEl = q('bk-toast'); msgEl = q('bk-msg');
@@ -102,7 +116,7 @@
   function bind() {
     scrollEl.addEventListener('click', function (e) {
       var h = e.target.closest && e.target.closest('.bk-hot');
-      if (h) { e.preventDefault(); if (h.dataset.test) openTest(h.dataset.test); else jump(+h.dataset.go); return; }
+      if (h) { e.preventDefault(); tapHot(h); return; }
       toggleBars();
     });
     scrollEl.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(onScroll); }, { passive: true });
@@ -187,6 +201,15 @@
     if (smooth && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) scrollEl.scrollTo({ top: y, behavior: 'smooth' }); else scrollEl.scrollTop = y;
   }
   function jump(n) { var from = cur; if (n === cur) return; showBack(from); hideBars(); goTo(n, false); }
+  /* One tap on a title or contents line goes where it points. A test title also takes a double tap: that opens the test.
+     Only test titles wait a moment (to see if a second tap follows); everything else reacts at once. */
+  function tapHot(h) {
+    var id = h.dataset.test, go = +h.dataset.go;
+    if (!id) { jump(go); return; }
+    if (tapTimer && tapId === id) { clearTimeout(tapTimer); tapTimer = 0; openTest(id); return; }
+    clearTimeout(tapTimer); tapId = id;
+    tapTimer = setTimeout(function () { tapTimer = 0; jump(go); }, 300);
+  }
   /* Test headings: remember this page (so the Book tab and Back return here), then open the test. */
   function openTest(id) {
     var s = store(); s.page = cur; s.zoom = zoom; store(s);
@@ -262,7 +285,7 @@
     Object.keys(rows).forEach(function (k) {
       var r = rows[k]; r.items.sort(function (a, b) { return a.transform[4] - b.transform[4]; });
       var t = r.items.map(function (i) { return i.str; }).join('').replace(/\s+/g, ' ').trim(), compact = t.replace(/\s/g, ''), fromTop = hPt - r.y;
-      var inTOC = n === 2 || (n >= 4 && n <= 13) || (n >= 14 && r.size < 11.6 && /^\d+\.\d+(\.\d+)?\s/.test(t));
+      var inTOC = n === 2 || (n >= 4 && n <= 13) || (LSET[n] && r.size < 11.6 && /^\d+(?:\.\d+){1,3}(?![\d.])/.test(t));
       if (inTOC) {
         var lastIt = r.items[r.items.length - 1], num = null;
         if (r.items.length > 1 && /^\s*\d{1,3}\s*$/.test(lastIt.str)) num = +lastIt.str; else { var m = t.match(/\s(\d{1,3})$/); if (m && t.length > m[0].length + 2) num = +m[1]; }
@@ -270,8 +293,12 @@
       }
       if (n < 14 || !ch) return;
       if (/^CHAPTER\d$/.test(compact) || r.size >= 22 || (fromTop < 60 && r.size <= 10.8 && /^(Chapter\d|LabInterviewPrep)/.test(compact))) add(r, 2, 'Back to the table of contents');
-      else if (r.size >= 13.2 && r.size < 14.6 && (tm = t.match(/^(\d+(?:\.\d+){1,3})(?![\d.])/)) && TESTS[tm[1]]) add(r, ch.det, 'Open this test in Lab Prep', TESTS[tm[1]]);
-      else if ((r.size >= 15 && r.size < 18.5) || (r.size >= 13.2 && r.size < 14.6)) add(r, ch.det, 'Back to the contents of this chapter');
+      else if ((r.size >= 15 && r.size < 18.5) || (r.size >= 13.2 && r.size < 14.6)) {
+        tm = t.match(/^(\d+(?:\.\d+){1,3})(?![\d.])/);
+        var lp = listPage(ch, tm && tm[1]);
+        if (tm && r.size < 14.6 && TESTS[tm[1]]) add(r, lp, 'Tap: this chapter\u2019s contents. Double-tap: open this test', TESTS[tm[1]]);
+        else add(r, lp, 'Back to the contents of this chapter');
+      }
     });
     if (html) el.insertAdjacentHTML('beforeend', html);
   }
@@ -308,13 +335,13 @@
     if (!isOpen) {
       isOpen = true; document.body.classList.add('bk-open'); wantPage = n; cur = n;
       layout(false); paint(); showBars();
-      load().then(function () { layout(true); if (!localStorage.getItem(HINT)) { toast('Tap the page to show or hide the controls. Tap a test title to open that test in Lab Prep.'); try { localStorage.setItem(HINT, '1'); } catch (e) { /* ignore */ } } }).catch(function () { });
+      load().then(function () { layout(true); if (!localStorage.getItem(HINT)) { toast('Tap the page to show or hide the controls. Tap a title to go to its contents; double-tap a test title to open the test.'); try { localStorage.setItem(HINT, '1'); } catch (e) { /* ignore */ } } }).catch(function () { });
       scrollEl.focus({ preventScroll: true });
     } else if (arg) { goTo(n, false); }
   }
   function close() {
     if (!isOpen) return; isOpen = false; document.body.classList.remove('bk-open');
-    clearTimeout(barsTimer); queue = []; Object.keys(R).forEach(function (k) { drop(+k); }); if (io) io.disconnect();
+    clearTimeout(barsTimer); clearTimeout(tapTimer); tapTimer = 0; queue = []; Object.keys(R).forEach(function (k) { drop(+k); }); if (io) io.disconnect();
     drawerOpen = false; root.classList.remove('dopen'); hideBack();
   }
 
