@@ -18,6 +18,35 @@
     { n: 8, t: 'Microbiology', pg: 823, det: 13 }
   ];
 
+  /* Book section number -> test id. Every test has a section of the same title in the book; tapping that heading opens the test. */
+  var TESTS = {
+    '1.1.1': 'order-of-draw', '1.1.3': 'venipuncture', '1.1.5': 'rejection-criteria', '1.2.1': 'pro-samples',
+    '1.2.4': 'pro-errors', '1.2.5': 'pro-quality-safety', '1.2.8': 'pro-communication', '1.2.10': 'pro-workload-motivation',
+    '1.2.15': 'workflow-sample', '1.3.1': 'qc-westgard', '1.3.7': 'interferences-delta', '1.3.12': 'lab-safety',
+    '2.1.1': 'cbc-indices', '2.1.3': 'wbc-differential', '2.1.4': 'esr-retic', '2.1.5': 'temp-fluid-regulation',
+    '2.2.1': 'hemolysis-types', '2.2.2': 'haptoglobin-ldh', '2.2.3': 'hemoglobin-structure', '2.3.1': 'aptt-pt',
+    '2.3.2': 'd-dimer-platelets', '2.3.3': 'platelets-primary', '2.3.4': 'clotting-factors', '2.3.5': 'clotting-brakes',
+    '2.3.6': 'thrombophilia', '2.3.7': 'bleeding-time', '2.4.1': 'abo-rh', '2.4.2': 'crossmatch',
+    '3.1.1': 'immunoglobulins', '3.1.2': 'complement', '3.1.3': 'lymphocytes', '4.1.1': 'immunoassay-principles',
+    '4.1.2': 'hepatitis-b', '4.1.3': 'hepatitis-a-c', '4.1.4': 'hiv', '4.1.6': 'syphilis',
+    '4.1.7': 'typhoid-widal', '4.1.8': 'torch-rapid', '4.1.9': 'dengue', '4.2.1': 'crp',
+    '4.2.2': 'rf-ccp', '4.2.3': 'aso', '4.2.4': 'ana', '4.2.5': 'procalcitonin',
+    '5.1.1': 'liver-overview', '5.1.2': 'bile-fat', '5.1.3': 'bilirubin', '5.1.4': 'ast-alt',
+    '5.1.5': 'alp', '5.1.6': 'ggt', '5.1.7': 'amino-ammonia', '5.1.8': 'plasma-proteins',
+    '5.1.9': 'albumin', '5.1.10': 'total-protein', '5.1.11': 'pt-inr', '5.1.12': 'lft-patterns',
+    '5.2.1': 'creatinine', '5.2.2': 'urea', '5.2.3': 'uric-acid', '5.2.4': 'cystatin-egfr',
+    '5.3.1': 'sodium', '5.3.2': 'potassium', '5.3.3': 'chloride-bicarb', '5.3.4': 'calcium',
+    '5.3.7': 'phosphate-magnesium', '5.3.8': 'pth', '5.3.9': 'blood-gas', '5.4.1': 'vitamin-k',
+    '5.4.2': 'vitamin-d', '5.4.3': 'b12', '5.4.4': 'folate', '5.5.1': 'cholesterol-ldl-hdl',
+    '5.5.2': 'triglycerides', '5.6.1': 'troponin', '5.6.2': 'amylase-lipase', '5.6.4': 'bnp',
+    '5.7.1': 'iron-studies', '6.2.1': 'tsh-ft4', '6.4.1': 'cortisol-cushing-addison', '6.4.2': 'aldosterone-pheo',
+    '6.4.3': 'prolactin-gh-adh', '6.5.1': 'fsh-lh-sex', '6.5.2': 'hcg', '6.5.3': 'semen-analysis',
+    '7.1.1': 'urine-collection', '7.1.2': 'urine-physical', '7.1.3': 'urine-dipstick-chem', '7.2.1': 'urine-cells',
+    '7.2.2': 'urine-casts', '7.2.3': 'urine-crystals', '7.2.4': 'urine-organisms', '8.1.1': 'ent-specimens',
+    '8.1.2': 'gram-stain', '8.1.3': 'susceptibility', '8.2.1': 'blood-culture', '8.2.2': 'stool-analysis',
+    '8.2.3': 'h-pylori'
+  };
+
   function store(v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(KEY) || '{}'); localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { return {}; } }
   function label(n) { return n <= OFF ? ROMAN[n - 1] : String(n - OFF); }
   function chapterOf(n) { var c = null; CH.forEach(function (x) { if (n >= x.pg) c = x; }); return c; }
@@ -52,7 +81,7 @@
       '<div class="bk-sh">Quick jump</div><div class="bk-chips"><button data-go="1">Cover</button><button data-go="3">How to use</button><button data-go="4">Detailed contents</button></div>' +
       '<div class="bk-sh">Go to page</div><div class="bk-go"><input id="bk-goin" type="number" inputmode="numeric" min="1" max="' + (TOTAL - OFF) + '" placeholder="1 to ' + (TOTAL - OFF) + '" aria-label="Page number"><button class="btn" id="bk-gob">Go</button></div>' +
       '<div class="bk-sh">Zoom</div><div class="bk-zoom"><button class="btn" id="bk-zo" aria-label="Zoom out">&minus;</button><span id="bk-zl">100%</span><button class="btn" id="bk-zi" aria-label="Zoom in">+</button></div>' +
-      '<p class="bk-note">Tap the page to show or hide the controls. Tap a chapter or section title to go back to the contents; tap a line in the contents to jump there. Keys: &uarr; &darr; scroll, &larr; &rarr; previous or next page, Esc controls.</p></aside>';
+      '<p class="bk-note">Tap the page to show or hide the controls. Tap a test title to open that test in Lab Prep; tap any other chapter or section title to go back to the contents; tap a line in the contents to jump there. Keys: &uarr; &darr; scroll, &larr; &rarr; previous or next page, Esc controls.</p></aside>';
     document.body.appendChild(root);
     var q = function (id) { return root.querySelector('#' + id); };
     scrollEl = q('bk-scroll'); pagesEl = q('bk-pages'); topEl = q('bk-top'); pillEl = q('bk-pill'); backEl = q('bk-back'); toastEl = q('bk-toast'); msgEl = q('bk-msg');
@@ -73,7 +102,7 @@
   function bind() {
     scrollEl.addEventListener('click', function (e) {
       var h = e.target.closest && e.target.closest('.bk-hot');
-      if (h) { e.preventDefault(); jump(+h.dataset.go); return; }
+      if (h) { e.preventDefault(); if (h.dataset.test) openTest(h.dataset.test); else jump(+h.dataset.go); return; }
       toggleBars();
     });
     scrollEl.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(onScroll); }, { passive: true });
@@ -158,6 +187,11 @@
     if (smooth && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) scrollEl.scrollTo({ top: y, behavior: 'smooth' }); else scrollEl.scrollTop = y;
   }
   function jump(n) { var from = cur; if (n === cur) return; showBack(from); hideBars(); goTo(n, false); }
+  /* Test headings: remember this page (so the Book tab and Back return here), then open the test. */
+  function openTest(id) {
+    var s = store(); s.page = cur; s.zoom = zoom; store(s);
+    hideBack(); location.hash = '#/test/' + id;
+  }
   function onScroll() {
     raf = 0; if (!pitch) return;
     var off = Math.min(scrollEl.clientHeight * 0.4, pitch * 0.45), n = Math.floor((scrollEl.scrollTop + off) / pitch) + 1; n = Math.max(1, Math.min(TOTAL, n));
@@ -220,10 +254,10 @@
       var r = rows[k] || (rows[k] = { y: y, items: [], size: 0, x0: 1e9, x1: 0 });
       r.items.push(it); r.size = Math.max(r.size, size); r.x0 = Math.min(r.x0, it.transform[4]); r.x1 = Math.max(r.x1, it.transform[4] + it.width);
     });
-    var ch = chapterOf(n), html = '';
-    function add(r, go, tip) {
+    var ch = chapterOf(n), html = '', tm;
+    function add(r, go, tip, test) {
       var top = (hPt - r.y) * s - r.size * s * 0.95, h = r.size * s * 1.3;
-      html += '<a class="bk-hot" role="link" tabindex="-1" data-go="' + go + '" title="' + tip + '" style="left:' + Math.max(0, r.x0 * s - 4).toFixed(1) + 'px;top:' + top.toFixed(1) + 'px;width:' + ((r.x1 - r.x0) * s + 8).toFixed(1) + 'px;height:' + h.toFixed(1) + 'px"></a>';
+      html += '<a class="bk-hot' + (test ? ' bk-test' : '') + '" role="link" tabindex="-1" data-go="' + go + '"' + (test ? ' data-test="' + test + '"' : '') + ' title="' + tip + '" style="left:' + Math.max(0, r.x0 * s - 4).toFixed(1) + 'px;top:' + top.toFixed(1) + 'px;width:' + ((r.x1 - r.x0) * s + 8).toFixed(1) + 'px;height:' + h.toFixed(1) + 'px"></a>';
     }
     Object.keys(rows).forEach(function (k) {
       var r = rows[k]; r.items.sort(function (a, b) { return a.transform[4] - b.transform[4]; });
@@ -236,6 +270,7 @@
       }
       if (n < 14 || !ch) return;
       if (/^CHAPTER\d$/.test(compact) || r.size >= 22 || (fromTop < 60 && r.size <= 10.8 && /^(Chapter\d|LabInterviewPrep)/.test(compact))) add(r, 2, 'Back to the table of contents');
+      else if (r.size >= 13.2 && r.size < 14.6 && (tm = t.match(/^(\d+(?:\.\d+){1,3})(?![\d.])/)) && TESTS[tm[1]]) add(r, ch.det, 'Open this test in Lab Prep', TESTS[tm[1]]);
       else if ((r.size >= 15 && r.size < 18.5) || (r.size >= 13.2 && r.size < 14.6)) add(r, ch.det, 'Back to the contents of this chapter');
     });
     if (html) el.insertAdjacentHTML('beforeend', html);
@@ -273,7 +308,7 @@
     if (!isOpen) {
       isOpen = true; document.body.classList.add('bk-open'); wantPage = n; cur = n;
       layout(false); paint(); showBars();
-      load().then(function () { layout(true); if (!localStorage.getItem(HINT)) { toast('Tap the page to show or hide the controls. Tap a title to go back to the contents.'); try { localStorage.setItem(HINT, '1'); } catch (e) { /* ignore */ } } }).catch(function () { });
+      load().then(function () { layout(true); if (!localStorage.getItem(HINT)) { toast('Tap the page to show or hide the controls. Tap a test title to open that test in Lab Prep.'); try { localStorage.setItem(HINT, '1'); } catch (e) { /* ignore */ } } }).catch(function () { });
       scrollEl.focus({ preventScroll: true });
     } else if (arg) { goTo(n, false); }
   }
