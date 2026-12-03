@@ -1,3 +1,7 @@
+## Book: test headings open the test
+- In the Book, the heading of every test section (97 of them, e.g. 5.1.3 Bilirubin) is an invisible tap area; tapping it opens that test in the Tests section (`#/test/<id>`). The page is saved first, so the Book tab or the browser Back button returns to the same page.
+- The section number to test id table is `TESTS` at the top of `js/book.js`. All 97 curated tests have a book section with exactly the same title. Other section headings still go back to the chapter contents.
+
 ## Top / bottom buttons
 - Floating up and down buttons on long pages (Tests, Guide, etc.).
 
