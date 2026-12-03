@@ -9,7 +9,7 @@ body.bk-open #book{display:block}
 @keyframes bkin{from{opacity:0}to{opacity:1}}
 :root[data-theme="dark"] .bk-pg{background:#191919}
 :root[data-theme="dark"] .bk-pg canvas{filter:invert(.9) hue-rotate(180deg)}
-.bk-hot{position:absolute;cursor:pointer;border-radius:5px;-webkit-tap-highlight-color:transparent;transition:background .12s}
+.bk-hot{touch-action:manipulation;position:absolute;cursor:pointer;border-radius:5px;-webkit-tap-highlight-color:transparent;transition:background .12s}
 .bk-hot:hover,.bk-hot:active{background:color-mix(in srgb,var(--acc) 20%,transparent)}
 /* bars */
 .bk-bar{position:fixed;left:0;right:0;z-index:70;transition:transform .22s ease,opacity .22s ease}
