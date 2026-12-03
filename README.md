@@ -66,7 +66,7 @@ A third tab, **Book**, opens the PDF full screen inside the app (`#/book`, or `#
 - Day and night follow the app theme (night mode recolours the page images in the browser).
 - Tap the page to show or hide the controls. Scroll continues from page to page. Keys: Up/Down scroll, Left/Right (or PageUp/PageDown/Space) previous or next page, Home/End, Esc controls, M menu, + and - zoom.
 - Menu: Back to Lab Prep, Table of contents page, 8 chapters, quick jumps, go to page, zoom.
-- Tapping a chapter title or the running header goes to the Contents page; tapping a section title goes to that chapter's part of the Detailed Contents; tapping a line in any contents page jumps to its page.
+- Tapping a test heading (an invisible tap area, like the other titles) opens that test in the Tests section; the `TESTS` table in `js/book.js` maps section numbers to test ids (all 97 curated tests are covered). Tapping a chapter title or the running header goes to the Contents page; tapping a section title goes to that chapter's part of the Detailed Contents; tapping a line in any contents page jumps to its page.
 - Your last page and zoom are remembered (`labprep.book`).
 - The book is NOT in the install cache. It is saved (about 11 MB) the first time Book is opened online, in a separate cache (`lpbook-1`) that app updates do not clear. Open Book once online before going offline.
 - **Replacing the PDF:** copy the new file over `book/LabPrep_Textbook.pdf`, set `TOTAL` (page count), `OFF` (front-matter pages, 13) and the `CH` chapter table at the top of `js/book.js`, and change `BOOK_CACHE` in `service-worker.js`.
