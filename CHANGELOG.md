@@ -1,6 +1,7 @@
-## Book: test headings open the test
-- In the Book, the heading of every test section (97 of them, e.g. 5.1.3 Bilirubin) is an invisible tap area; tapping it opens that test in the Tests section (`#/test/<id>`). The page is saved first, so the Book tab or the browser Back button returns to the same page.
-- The section number to test id table is `TESTS` at the top of `js/book.js`. All 97 curated tests have a book section with exactly the same title. Other section headings still go back to the chapter contents.
+## Book: contents lines, chapter lists and test titles
+- Fixed: the "In This Chapter" lists had no tap areas (the section number is not followed by a space in the PDF text). Every line of the main Contents, the Detailed Contents and the chapter lists (682 lines) now jumps to its page.
+- Fixed: a section title in a chapter went to that chapter's page of the Detailed Contents, which can start with the previous chapter (tapping "Answers to Chapter 4" showed "Answers to Chapter 3"). It now goes to the page of the chapter's own list that holds its entry (`LP` table in `js/book.js`); "Answers to ..." titles go to the chapter's last list page.
+- New: double-tapping a test title opens the test in the Tests section (`TESTS` table, 97 tests); a single tap waits 0.3 s, then acts as for any other title. Tap areas are invisible and use `touch-action: manipulation` so a double tap does not zoom the page on phones.
 
 ## Top / bottom buttons
 - Floating up and down buttons on long pages (Tests, Guide, etc.).
